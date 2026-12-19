@@ -1,17 +1,14 @@
 import Image from 'next/image';
 
-const projects = [
-  { name: 'SAAJ', image: 'saaj', href: 'https://saaj.men/', description: 'Menswear and jewelry store' },
-  { name: 'Educai', image: 'educai', href: 'https://educai.study/', description: 'Study abroad planning' },
-];
+import { profile, projects } from './profile';
 
 export default function Details() {
   return (
     <>
-      <p className="bio">Based in Dhaka, Bangladesh, I build web applications and automate workflows with AI.</p>
+      <p className="bio">{profile.bio}</p>
       <h3>Education</h3>
-      <strong>B.Sc. in Computer Science and Engineering</strong>
-      <p>BRAC University · 2022–2026</p>
+      <strong>{profile.degree}</strong>
+      <p>{profile.university}</p>
       <h3>Selected projects</h3>
       <div className="projects">
         {projects.map(({ name, href, image, description }) => (
@@ -30,8 +27,8 @@ export default function Details() {
         ))}
       </div>
       <nav aria-label="Professional profiles">
-        <a href="https://github.com/SuprioBM">GitHub</a>
-        <a href="https://www.linkedin.com/in/supriobiswas">LinkedIn</a>
+        <a href={profile.github}>GitHub</a>
+        <a href={profile.linkedin}>LinkedIn</a>
       </nav>
     </>
   );

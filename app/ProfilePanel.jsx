@@ -1,5 +1,6 @@
 'use client';
 
+import Utilities from './Utilities';
 import { useEffect, useRef, useState } from 'react';
 
 export default function ProfilePanel({ children, links, details }) {
@@ -73,6 +74,7 @@ export default function ProfilePanel({ children, links, details }) {
             </svg>
           </button>
         </nav>
+        <Utilities />
       </article>
       <div className="panel-track">
         <section id="details" className="details" ref={panel}

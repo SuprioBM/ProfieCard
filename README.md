@@ -25,8 +25,39 @@ For a production preview, run npm.cmd run build followed by npm.cmd start.
 
 Load the page with system light and dark preferences in fresh browser contexts.
 Tab to the toggle, press Space, reload and verify the theme persists.
-Tab through Portfolio and GitHub. Check the portrait and all three skills at
+Tab through Visit Portfolio and the profile details arrow. GitHub and LinkedIn
+are in the details panel. Check the portrait and all three skills at
 320, 375, 390, 768 and 1440 CSS pixels without horizontal scrolling.
+
+## Portfolio navigation
+
+The Visit Portfolio anchor in app/PortfolioLink.jsx points directly to
+https://supriobiswas.me/. On hover, focus, or idle time on a touch device,
+it loads that site into a clipped, noninteractive iframe. An unused preview
+expires after 20 seconds. This requests real site resources and can register
+an extra visit with analytics. Data saving (when reported by the browser)
+and reduced motion skip the preview and animation.
+
+app/portfolioReveal.js draws a band of solid black hexagons over the live page. The
+opening cluster lasts at least 550 ms while the preview loads. The circular
+sweep lasts 3.3 seconds. One cached sprite and a 3.2 megapixel canvas budget
+limit drawing work. Resize rebuilds the lattice. Escape skips to the destination.
+The link also works without JavaScript or canvas. A stalled load goes straight
+to navigation after 4.5 seconds. An independent watchdog handles paused frames.
+
+The portfolio must allow framing. Its load event alone cannot prove that
+another origin rendered successfully. Check the actual preview in Chrome
+after changing hosting policies. The separate portfolio project's
+src/app/Arrival.tsx signals readiness. The card verifies the origin and frame
+before opting into #avefold on the final navigation. Arrival.module.css avoids
+replaying the initial hero fade, then the fragment is cleared. With the current
+live site the link navigates to the plain root URL. Browsers load the top-level
+document separately and may replay its entrance or pause for network access.
+
+Test the real link, repeated activation, Back, reduced motion and Escape.
+For local coordination testing, point the link at the local portfolio build
+before preloading. Verify that the final document shows the hero immediately
+and clears the fragment. On pagehide, timers, the frame and canvas are removed.
 
 ## Interactive skills
 
