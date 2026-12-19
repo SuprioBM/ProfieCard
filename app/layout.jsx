@@ -15,7 +15,7 @@ const initialTheme = `(() => {
     root.dataset.theme = saved;
     root.dataset.manual = 'true';
   } else {
-    root.dataset.theme = matchMedia('${systemQuery}').matches ? 'dark' : 'light';
+    root.dataset.theme = window.matchMedia?.('${systemQuery}').matches ? 'dark' : 'light';
   }
 })();`;
 

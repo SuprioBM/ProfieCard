@@ -8,8 +8,9 @@ export default function ThemeToggle() {
 
   useEffect(() => {
     const root = document.documentElement;
-    const system = window.matchMedia(systemQuery);
+    const system = window.matchMedia?.(systemQuery);
     setDark(root.dataset.theme === 'dark');
+    if (!system?.addEventListener) return;
 
     function followSystem() {
       if (root.dataset.manual) return;

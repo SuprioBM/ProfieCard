@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import styles from './Skills.module.css';
 
 const skills = [
@@ -49,17 +49,43 @@ export default function Skills() {
   const expanded = selection !== null;
   const section = useRef(null);
   const tiles = useRef([]);
+  const switcher = useRef(null);
+  const origin = useRef(null);
+
+  // Moving the stack must not leave focus behind on an aria-hidden tile.
+  useLayoutEffect(() => {
+    if (expanded && tiles.current.includes(document.activeElement)) {
+      tiles.current[active].focus({ preventScroll: true });
+    }
+  }, [active, expanded]);
 
   function select(index, source) {
+    if (source !== 'hover') origin.current = null;
     setSelection({ index, source });
   }
 
   const dismiss = useCallback(() => {
+    origin.current = null;
     if (section.current.contains(document.activeElement)) {
       tiles.current[active]?.focus({ preventScroll: true });
     }
     setSelection(null);
   }, [active]);
+
+  function trackHover(event) {
+    if (event.pointerType !== 'mouse' || selection?.source !== 'hover') return;
+    const { clientX: x, clientY: y } = event;
+    const inside = rect => rect && x >= rect.left && x <= rect.right &&
+      y >= rect.top && y <= rect.bottom;
+    const tile = tiles.current[active];
+    // The button also reserves space for the tallest description. Only its
+    // painted parts and the original square should keep a preview open.
+    if (inside(origin.current) || inside(switcher.current?.getBoundingClientRect())) return;
+    if (inside(tile.getBoundingClientRect()) &&
+        (inside(tile.firstElementChild.getBoundingClientRect()) ||
+         inside(tile.lastElementChild.getBoundingClientRect()))) return;
+    dismiss();
+  }
 
   useEffect(() => {
     if (!expanded) return;
@@ -92,6 +118,7 @@ export default function Skills() {
 
   return (
     <section ref={section} className={styles.skills} aria-labelledby="skills"
+      onPointerMove={trackHover}
       onPointerLeave={event => {
         if (event.pointerType === 'mouse' && selection?.source === 'hover') dismiss();
       }}
@@ -115,14 +142,16 @@ export default function Skills() {
               aria-hidden={expanded && !selected}
               tabIndex={expanded && !selected ? -1 : 0}
               onKeyDown={event => navigate(event, index)}
-              onPointerMove={event => {
-                if (!expanded && event.pointerType === 'mouse') select(index, 'hover');
-              }}
               onClick={event => {
                 if (selected) dismiss();
                 else select(index, event.detail ? 'tap' : 'keyboard');
               }}>
-              <span className={styles.face}>
+              <span className={styles.face} onPointerMove={event => {
+                if (!expanded && event.pointerType === 'mouse') {
+                  origin.current = event.currentTarget.getBoundingClientRect();
+                  select(index, 'hover');
+                }
+              }}>
                 <SkillIcon icon={skill.icon} />
                 {skill.label}
               </span>
@@ -155,7 +184,7 @@ export default function Skills() {
         </div>
       </div>
       {expanded && (
-        <div className={styles.switcher} role="group" aria-label="Switch skill">
+        <div ref={switcher} className={styles.switcher} role="group" aria-label="Switch skill">
           {skills.map(({ label, icon }, index) => (
             <button key={label} type="button" aria-label={'Show ' + label}
               aria-pressed={active === index}

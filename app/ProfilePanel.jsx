@@ -12,9 +12,13 @@ export default function ProfilePanel({ children, links, details }) {
   const restore = useRef(false);
 
   useEffect(() => {
-    const query = matchMedia('(max-width: 56rem)');
-    const sync = () => setMobile(query.matches);
+    const query = window.matchMedia?.('(max-width: 56rem)');
+    const sync = () => setMobile(query?.matches ?? window.innerWidth <= 896);
     sync();
+    if (!query?.addEventListener) {
+      window.addEventListener('resize', sync);
+      return () => window.removeEventListener('resize', sync);
+    }
     query.addEventListener('change', sync);
     return () => query.removeEventListener('change', sync);
   }, []);

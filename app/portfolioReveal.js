@@ -259,7 +259,7 @@ export function startReveal(link, page, unlock) {
     clearTimeout(guard);
     window.removeEventListener('resize', resize);
     document.removeEventListener('keydown', skip);
-    motion.removeEventListener('change', direct);
+    motion.removeEventListener?.('change', direct);
     page.dispose();
     link.removeAttribute('aria-busy');
     unlock();
@@ -307,7 +307,7 @@ export function startReveal(link, page, unlock) {
   }
 
   window.addEventListener('resize', resize);
-  motion.addEventListener('change', direct);
+  motion.addEventListener?.('change', direct);
   document.addEventListener('keydown', skip);
   animation = requestAnimationFrame(tick);
   // A failed preview or paused animation must never block real navigation.

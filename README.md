@@ -1,117 +1,111 @@
-# AveFold profile
+# Suprio Biswas Mugdha
 
-Use Node.js 22 and npm. In PowerShell, open this folder and run
+A responsive profile card for a full-stack software engineer. The main card keeps the portrait, role, skills and contact actions together. A second panel holds education, projects and professional links. The portfolio button opens [Suprio's website](https://supriobiswas.me/) through a custom canvas transition.
+
+## Run locally
+
+Use Node.js 22 and npm. The reviewed environment used Node 22.13.1. From the repository root in PowerShell, install the locked dependencies on a fresh checkout and start development.
 
 ```powershell
-Set-Location "C:\Users\SUPRIO\OneDrive\Desktop\AveFold"
 npm.cmd ci
 npm.cmd run dev
 ```
 
-Install dependencies with npm ci only on a fresh checkout or when the lockfile changes.
-Visit http://localhost:3000 and press Ctrl+C in the terminal to stop development.
-For a production preview, run npm.cmd run build followed by npm.cmd start.
+Open [localhost on port 3000](http://localhost:3000/). Stop the server with Ctrl+C before switching to the production build.
 
-## Editing
+```powershell
+npm.cmd run build
+npm.cmd start
+```
 
-- app/page.jsx contains the profile and external links. Edit the three skill
-  categories, technologies and descriptions in app/Skills.jsx.
-- Replace pp.jpeg and rebuild to change the full-width hero photo. Both themes use the same fade from 55% to 97% of the photo height. The JPEG is served at its original quality.
-- app/globals.css controls both palettes, responsive spacing and keyboard focus.
-- app/layout.jsx sets the initial theme before paint. app/ThemeToggle.jsx handles interaction. Clear the suprio.profile.theme key in localStorage to follow the system again. If storage is unavailable, the choice lasts until reload.
-- index.html is the original offline snapshot. Next.js does not use it or update it.
+On macOS or Linux use `npm` in place of `npm.cmd`. No environment variables, data service or account are required. Use the Next.js server for evaluation. The original single-file `index.html` is an earlier offline snapshot with a smaller feature set.
 
-## Quick check
+## Project map and decisions
 
-Load the page with system light and dark preferences in fresh browser contexts.
-Tab to the toggle, press Space, reload and verify the theme persists.
-Tab through Visit Portfolio and the profile details arrow. GitHub and LinkedIn
-are in the details panel. Check the portrait and all three skills at
-320, 375, 390, 768 and 1440 CSS pixels without horizontal scrolling.
+Next.js 16.5.3 and React 19.3.1 use the App Router, JavaScript and JSX. CSS custom properties define the themes. CSS Modules isolate skills and utility styles. The browser supplies Canvas 2D, Web Share, Clipboard and storage. There is no runtime animation library.
 
-## Profile actions
+| File | Responsibility |
+| --- | --- |
+| `app/page.jsx`, `app/Details.jsx` | Compose server-rendered profile content and project previews. The details content passes into the interactive shell as a React node. |
+| `app/profile.js` | Shared identity, projects, education and social URLs for the page and contact card. |
+| `app/layout.jsx`, `app/theme.js`, `app/ThemeToggle.jsx` | Apply a theme before paint, track the system preference and remember explicit selections. |
+| `app/globals.css`, `app/ProfilePanel.jsx` | Card geometry, theme colors, arrow, slide direction, dismissal and focus. |
+| `app/Skills.jsx`, `app/Skills.module.css` | Category data, selection state, stack order, connected expansion and input handling. |
+| `app/PortfolioLink.jsx`, `app/portfolioReveal.js` | Keep a normal anchor, prepare assets, draw the reveal and clean up on page exit. |
+| `app/Utilities.jsx`, `app/Utilities.module.css` | Sharing, download requests, announcements and manual copy. |
+| `app/contact.vcf/route.js` | Generate a static vCard response at build time. The route owns the published phone and email. |
+| `tests/qa.py` | Optional Playwright browser regression suite, separate from application dependencies. |
 
-The three controls below Visit Portfolio are in app/Utilities.jsx.
+### Interaction model
 
-- Save Contact uses /contact.vcf. The static route in app/contact.vcf/route.js
-  formats vCard 4.0 with UTF-8 folding and CRLF endings. Update the phone and
-  email there when they change. app/profile.js supplies the shared display name,
-  role, social links, projects, education and professional summary.
-- Share Profile uses the deployed page URL without query or fragment. On
-  localhost, local hostnames and IP addresses it shares the public portfolio.
-  Native sharing requires browser support. Clipboard copy and a selectable URL
-  provide fallbacks. Cancellation never writes to the clipboard.
-- Résumé uses public/Suprio_Resume.pdf, verified against the original at
-  https://supriobiswas.me/Suprio_Resume.pdf. Replace it with an updated PDF
-  when needed. Download feedback confirms a request, not a completed disk save.
+**Theme.** On the first visit, the system preference sets the CSS palette. The toggle writes `suprio.profile.theme` to local storage and overrides subsequent system changes. Clear that key and reload to follow the system again. Blocked storage leaves the toggle usable for the current page.
 
-Test both downloads, open the PDF and check the vCard notes. Try sharing on a
-secure origin, cancelling, then disabling clipboard access. Check that a
-missing file produces feedback instead of downloading an error document.
+**Details.** The edge button exposes its state with `aria-expanded`. Above 56rem, the foreground card shifts left and a shorter panel slides out behind it. At 56rem and below the panel slides over the stationary card. The mobile dialog makes the article inert and wraps keyboard focus. Escape, the close control and outside clicks dismiss it. Focus returns to the arrow. Both project previews share one row.
 
-## Portfolio navigation
+**Skills.** A single selection stores the active index and input source. The three buttons occupy one grid cell, reserving the tallest description's height. The icon moves for 520 ms. After 380 ms the same button starts widening over 580 ms. CSS handles interrupted transitions without queued JavaScript timers.
 
-The Visit Portfolio anchor in app/PortfolioLink.jsx links directly to
-https://supriobiswas.me/. Hover, keyboard focus or touch-device idle time
-warms the photo and requests document prefetch. Browsers can ignore this
-hint. Unused previews expire after 20 seconds. The destination runs only once,
-on top-level navigation, so its intro and scripts do not compete with the reveal.
+| Active | Front to back |
+| --- | --- |
+| Frontend | Frontend, Backend, Database |
+| Backend | Backend, Frontend, Database |
+| Database | Database, Frontend, Backend |
 
-app/portfolioReveal.js opens one hexagon at the button center over 460 ms.
-Clusters of black hexagons open independently over 3.3 seconds. Each visit
-uses a fresh random seed to vary the pattern. The canvas uses
-a cached sprite and a shaded copy of public/portrait-mono.jpg from the portfolio.
-At desktop widths (1024 CSS pixels and up), public/sbm-logo.jpg adds the
-portfolio's left watermark at 30% opacity. Slow logo loads are skipped to
-keep the reveal moving. Refresh these assets if the portfolio hero changes.
-Resize rebuilds the crop and sorted cell list using the same seed.
-Finished tiles accumulate in a cached mask. Only animated tiles need
-individual draw calls each frame.
-The drawing buffer is capped at 1.25 device pixel ratio and about 1.3 megapixels.
+Hover starts on the visible square. The original square remains a safe area while it moves. The painted icon, expanded text and switch controls keep the preview open. Moving into blank space closes it. Tap to open, then use the switcher, close button, selected tile or an outside tap. Keyboard controls include Enter, Space, Left, Right, Home, End and Escape.
 
-Reduced motion, reported data saving, missing canvas or disabled JavaScript
-use the direct link. Escape skips the effect. A failed photo decode or more
-than 1.2 seconds waiting for it triggers navigation. A separate timeout handles
-paused frames. Page exit clears timers, listeners and the overlay.
+**Portfolio.** The final design replaces the earlier circular nanobot concept with irregular black hexagons. One hexagon starts at the button center for 460 ms. Neighboring cells receive related random timings, so independent clusters reveal the portrait over another 3.3 seconds. The desktop SBM watermark starts at 1024 CSS pixels. The image is a local copy of the portfolio hero. The browser may prefetch the external document. Running the destination only on navigation avoids animating two sites simultaneously.
 
-To check the transition, test tap, click, keyboard activation, repeated clicks,
-resize, Escape, reduced motion and browser Back. Confirm navigation to the
-root URL on phone, tablet and desktop. The destination controls its own first
-paint and intro. Network delays or a brief change in brightness can still occur.
+The renderer sorts cells once per viewport size. It reuses a sprite, caches the shaded portrait and stamps completed cells into a mask. Only active cells animate individually. Each drawing buffer is capped near 1.3 megapixels and 1.25 device pixel ratio. Resizing keeps the random seed. Repeated activation is guarded. Escape skips to the destination. Reduced motion removes slide and stack transitions and bypasses the canvas. Data saving, unavailable graphics or a failed portrait decode also use direct navigation.
 
-## Interactive skills
+**Contact and résumé.** Save Contact includes education, biography, projects and social URLs in vCard 4.0. It escapes text, uses CRLF endings and folds lines at 75 UTF-8 bytes. The résumé is the supplied PDF. Downloads check the response status and file prefix before creating a temporary object URL. The interface reports a download request because browsers cannot confirm where a file was saved. Without the relevant APIs, the real file links remain usable.
 
-Hover over a tile or tap it to open it. The three controls beside the heading
-switch categories. Move the pointer outside a hover preview, tap outside, tap
-the selected tile, press Escape or use the close control to return to the row.
-Keyboard users can Tab to a tile and use Enter or Space to open it. Left and
-Right cycle through categories. Home and End jump to the first and last.
+**Share.** The native share sheet is preferred. Cancellation ends the action. If sharing is unavailable, the clipboard receives the URL. When copying fails, a selected text field allows manual copying. Escape returns focus to Share Profile. Local development shares the public portfolio. A public deployment shares its profile page without query parameters or fragments.
 
-The selected category moves to the front. The rest keep their original order.
-All three tiles share one CSS grid cell so the tallest description determines
-the height even when closed. In app/Skills.module.css the stack moves for
-520 ms, and the width expands for 580 ms starting 380 ms into the move.
-Reduced motion disables both transitions and the text animation.
+## Reproduce the QA review
 
-Technology marks in public/skills are local SVGs from
-[Simple Icons v13](https://github.com/simple-icons/simple-icons/tree/13.0.0/icons),
-plus a custom REST symbol. No icon service is needed at runtime.
+Run the production server above. In a separate terminal at the repository root, use Python 3.11 and installed Google Chrome.
 
-## Profile details
+```powershell
+python -m pip install playwright==1.63.0
+python tests/qa.py chrome
+```
 
-- Edit education, professional summary, projects and social links in app/Details.jsx.
-  Education and LinkedIn come from https://supriobiswas.me/.
-- public/projects/saaj.jpg and educai.jpg are local 1280 × 780 homepage
-  screenshots of https://saaj.men/ and https://educai.study/. Replace them
-  manually to refresh the side-by-side previews.
-- app/ProfilePanel.jsx manages the bottom-right arrow, Escape, and focus.
-  Above 56rem the details slide out to the right. At 56rem and below,
-  they slide up over the stationary card from its bottom edge.
-- Check Enter and Space on the arrow, then Tab through both projects and social
-  links. On mobile, verify the card stays still and Tab stays inside the open panel. Close with
-  Escape or the close button and check focus returns to the arrow. Also test
-  the bottom-right edge chevron, clicking or tapping outside either panel,
-  and reduced-motion mode.
+For a focused run append `hover`, `layout`, `actions`, `navigation` or `fallback`. The default server is [127.0.0.1 on port 3000](http://127.0.0.1:3000/). Override `QA_URL` with a local origin ending in a slash. Navigation tests visit the real portfolio. Fault tests intercept requests in isolated browser contexts. The clipboard test uses a browser permission grant and writes the public portfolio URL.
 
+## Observed results
 
+The production build completed. Tests ran in headless Google Chrome on Windows using viewport and touch emulation. The suite checks console errors and uncaught page exceptions. The two forced file 404s produced expected browser resource messages. No unexpected errors were recorded in the passing runs.
 
+| Area | Evidence |
+| --- | --- |
+| Layout | 320×568, 390×844, 768×1024, 844×390, 1024×768 and 1440×900. Checked document width, action bounds, tile separation, stable card height, expanded content width and side-by-side project previews. |
+| Theme | System light and dark, system change, Space and click toggling, reload persistence in both directions and storage denial passed. |
+| Panel | Open, close, outside dismissal, Escape, focus return, mobile Tab wrapping, desktop offset and mobile horizontal position passed. |
+| Skills | All three computed stacking orders, expansion, collapse, rapid keyboard switching and mixed mouse/keyboard focus passed. Moving four pixels below the expanded content dismissed each preview. |
+| Files | Chrome downloaded a 713-byte vCard and a 37,733-byte PDF. Checked contact fields, notes and line lengths. The PDF matched the supplied file byte for byte. Separately opened the two-page PDF and checked the contact details against its header. |
+| Sharing | Real clipboard write and read passed. Native success and cancellation used test doubles. Disabling both APIs exposed the manual URL and Escape restored focus. |
+| Faults | Invalid download bodies and forced 404s produced unavailable notices. The original contact link worked without object URLs. Reduced motion, no canvas, invalid reveal image, Escape and absent media queries reached an intercepted navigation target. |
+| Links | Checked rendered destinations. Separate HTTP requests returned 200 for the portfolio, GitHub, SAAJ and Educai after redirects. LinkedIn returned 999. Its URL matches the supplied résumé and portfolio source. |
+| Navigation | Real portfolio navigation, duplicate activation guard and browser Back cleanup passed at the three sizes below. |
+
+One recorded run measured intervals between animation callbacks in milliseconds. The values include scheduling delays and vary with machine load. They do not measure physical display refresh or the external website's first paint.
+
+| Viewport | Median | 95th percentile | Longest |
+| --- | ---: | ---: | ---: |
+| 390×844 | 16.6 | 16.9 | 72.1 |
+| 820×1180 | 16.8 | 33.5 | 83.4 |
+| 1440×900 | 16.6 | 17.0 | 66.5 |
+
+## Troubleshooting and maintenance
+
+- **Hover stayed open over empty space.** The grid reserves more room than the icon occupies. The fix checks visible bounds and the original square. Switching from keyboard to mouse also moves focus off hidden tiles.
+- **Theme or panel fails in a restricted environment.** Storage access is guarded. If media queries are unavailable, the page starts in light mode unless a saved choice exists and uses viewport width for the panel.
+- **Missing résumé.** Supply a real PDF at `public/Suprio_Resume.pdf`. Keep its filename and the utility link synchronized. Rebuild after changing profile data or the contact route.
+- **Refresh visuals.** Replace `pp.jpeg` for the card. Update `public/portrait-mono.jpg` and `public/sbm-logo.jpg` when the destination branding changes. Update project screenshots in `public/projects`. Technology marks are local SVGs in `public/skills`, including [Simple Icons](https://github.com/simple-icons/simple-icons/tree/13.0.0/icons).
+- **Clipboard unavailable.** Use HTTPS or localhost and check permissions. The selectable URL remains available without a clipboard grant.
+
+## Limitations and remaining manual checks
+
+- Test physical iOS and Android devices, Safari and Firefox, native share sheets, contact import, device PDF handling and screen readers before claiming full device coverage.
+- Confirm the LinkedIn profile in a normal browser. No automated response verified the page content.
+- Inspect unusual zoom levels, slow connections and low-power hardware. Geometry checks cover specific layouts and cannot rule out every visual overlap. Some frames exceeded 50 ms.
+- The external site controls its own loading and intro. Prefetch is optional and a brief paint change can still occur. The latest approved transition is noncircular. If the evaluator requires the earlier single-file format or a literal circular effect, discuss the later Next.js and design decisions before submission.

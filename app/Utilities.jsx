@@ -50,6 +50,7 @@ export default function Utilities() {
   const [busy, setBusy] = useState(false);
   const timer = useRef(null);
   const input = useRef(null);
+  const shareButton = useRef(null);
 
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
@@ -123,7 +124,7 @@ export default function Utilities() {
         </svg>
         Save Contact
       </a>
-      <button type="button" onClick={share} aria-disabled={busy}>
+      <button ref={shareButton} type="button" onClick={share} aria-disabled={busy}>
         <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="6" cy="12" r="3" /><circle cx="18" cy="5" r="3" /><circle cx="18" cy="19" r="3" />
           <path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4" />
@@ -142,7 +143,7 @@ export default function Utilities() {
         {manual && (
           <input ref={input} readOnly aria-label="Profile link" value={manual}
             onFocus={event => event.target.select()} onBlur={() => report('')}
-            onKeyDown={event => { if (event.key === 'Escape') event.target.blur(); }} />
+            onKeyDown={event => { if (event.key === 'Escape') shareButton.current.focus(); }} />
         )}
       </div>
     </div>
