@@ -72,24 +72,24 @@ export default function Utilities() {
     const url = shareUrl();
     const data = { title: profile.name, text: profile.name + ' — ' + profile.role, url };
     try {
-      if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
-        await navigator.share(data);
-        report('Profile sent to the share menu.');
-        return;
+      try {
+        if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
+          await navigator.share(data);
+          report('Profile sent to the share menu.');
+          return;
+        }
+      } catch (error) {
+        if (error?.name === 'AbortError') {
+          report('Sharing cancelled.');
+          return;
+        }
       }
-    } catch (error) {
-      if (error.name === 'AbortError') {
-        report('Sharing cancelled.');
-        return;
-      }
-    } finally {
-      setBusy(false);
-    }
-    try {
       await navigator.clipboard.writeText(url);
       report('Profile link copied.');
     } catch {
       report('Copy this link manually.', url);
+    } finally {
+      setBusy(false);
     }
   }
 

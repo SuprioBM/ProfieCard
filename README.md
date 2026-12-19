@@ -29,6 +29,26 @@ Tab through Visit Portfolio and the profile details arrow. GitHub and LinkedIn
 are in the details panel. Check the portrait and all three skills at
 320, 375, 390, 768 and 1440 CSS pixels without horizontal scrolling.
 
+## Profile actions
+
+The three controls below Visit Portfolio are in app/Utilities.jsx.
+
+- Save Contact uses /contact.vcf. The static route in app/contact.vcf/route.js
+  formats vCard 4.0 with UTF-8 folding and CRLF endings. Update the phone and
+  email there when they change. app/profile.js supplies the shared display name,
+  role, social links, projects, education and professional summary.
+- Share Profile uses the deployed page URL without query or fragment. On
+  localhost, local hostnames and IP addresses it shares the public portfolio.
+  Native sharing requires browser support. Clipboard copy and a selectable URL
+  provide fallbacks. Cancellation never writes to the clipboard.
+- Résumé uses public/Suprio_Resume.pdf, verified against the original at
+  https://supriobiswas.me/Suprio_Resume.pdf. Replace it with an updated PDF
+  when needed. Download feedback confirms a request, not a completed disk save.
+
+Test both downloads, open the PDF and check the vCard notes. Try sharing on a
+secure origin, cancelling, then disabling clipboard access. Check that a
+missing file produces feedback instead of downloading an error document.
+
 ## Portfolio navigation
 
 The Visit Portfolio anchor in app/PortfolioLink.jsx points directly to
@@ -38,9 +58,10 @@ expires after 20 seconds. This requests real site resources and can register
 an extra visit with analytics. Data saving (when reported by the browser)
 and reduced motion skip the preview and animation.
 
-app/portfolioReveal.js draws a band of solid black hexagons over the live page. The
-opening cluster lasts at least 550 ms while the preview loads. The circular
-sweep lasts 3.3 seconds. One cached sprite and a 3.2 megapixel canvas budget
+app/portfolioReveal.js starts the black hexagons at the center of Visit
+Portfolio. One small hexagon reveals the live site for 620 ms before the
+neighboring cells spread in uneven clusters over 3.3 seconds.
+One cached sprite and a 3.2 megapixel canvas budget
 limit drawing work. Resize rebuilds the lattice. Escape skips to the destination.
 The link also works without JavaScript or canvas. A stalled load goes straight
 to navigation after 4.5 seconds. An independent watchdog handles paused frames.

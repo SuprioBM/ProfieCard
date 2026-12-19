@@ -19,7 +19,10 @@ const skills = [
       <rect x="3" y="14" width="18" height="7" rx="2" />
       <path d="M7 6.5h.1M7 17.5h.1" />
     </>,
-    tools: [['Node.js', 'nodedotjs'], ['Express.js', 'express'], ['REST APIs', 'rest']],
+    tools: [
+      ['Node.js', 'nodedotjs'], ['Express.js', 'express'], ['TypeScript', 'typescript'],
+      ['FastAPI', 'fastapi'],
+    ],
     description: 'Developing reliable APIs and server-side applications.',
   },
   {

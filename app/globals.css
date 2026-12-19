@@ -316,6 +316,6 @@ a:hover, button:hover { background: var(--soft); }
 }
 .portfolio-reveal iframe {
   background: #0c0e14;
-  clip-path: circle(0 at center);
+  clip-path: inset(50%);
 }
 .portfolio-reveal span { position: absolute; clip-path: inset(50%); }
