@@ -241,6 +241,9 @@ a:hover, button:hover { background: var(--soft); }
   grid-column: 1 / -1;
   width: 100%;
   height: auto;
+  aspect-ratio: 1280 / 780;
+  object-fit: cover;
+  object-position: top;
   border-radius: .75rem;
   border: 1px solid var(--line);
 }

@@ -14,7 +14,7 @@ SITE = "https://supriobiswas.me/"
 TILES = "article section button[aria-expanded]"
 LINKS = [
     "https://saaj.men/",
-    "https://educai.study/",
+    "https://jatrabiroti.vercel.app/",
     "https://github.com/SuprioBM",
     "https://www.linkedin.com/in/supriobiswas",
 ]
@@ -100,6 +100,11 @@ def layout(t, touch, reduced):
     assert [e.get_attribute("href") for e in panel.locator("a").all()] == LINKS
     assert t.locator(".primary").get_attribute("href") == SITE
     assert t.locator(".project").evaluate_all("es=>es[0].offsetTop===es[1].offsetTop")
+    previews = t.locator(".project img").all()
+    assert len(previews) == 2
+    for preview in previews:
+        box = preview.bounding_box()
+        assert abs(box["height"] - box["width"] * 780 / 1280) < 1
     assert t.evaluate("[...document.images].every(e=>e.naturalWidth>0)")
     if reduced:
         assert not t.evaluate("document.getAnimations().length")

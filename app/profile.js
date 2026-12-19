@@ -11,5 +11,5 @@ export const profile = {
 
 export const projects = [
   { name: 'SAAJ', image: 'saaj', href: 'https://saaj.men/', description: 'Menswear and jewelry store' },
-  { name: 'Educai', image: 'educai', href: 'https://educai.study/', description: 'Study abroad planning' },
+  { name: 'Jatrabiroti', image: 'jatra', href: 'https://jatrabiroti.vercel.app/', description: 'traditional Bangladeshi Restaurant' },
 ];
