@@ -14,7 +14,8 @@ For a production preview, run npm.cmd run build followed by npm.cmd start.
 
 ## Editing
 
-- app/page.jsx contains the profile, three skills and external links.
+- app/page.jsx contains the profile and external links. Edit the three skill
+  categories, technologies and descriptions in app/Skills.jsx.
 - Replace pp.jpeg and rebuild to change the full-width hero photo. Both themes use the same fade from 55% to 97% of the photo height. The JPEG is served at its original quality.
 - app/globals.css controls both palettes, responsive spacing and keyboard focus.
 - app/layout.jsx sets the initial theme before paint. app/ThemeToggle.jsx handles interaction. Clear the suprio.profile.theme key in localStorage to follow the system again. If storage is unavailable, the choice lasts until reload.
@@ -26,6 +27,24 @@ Load the page with system light and dark preferences in fresh browser contexts.
 Tab to the toggle, press Space, reload and verify the theme persists.
 Tab through Portfolio and GitHub. Check the portrait and all three skills at
 320, 375, 390, 768 and 1440 CSS pixels without horizontal scrolling.
+
+## Interactive skills
+
+Hover over a tile or tap it to open it. The three controls beside the heading
+switch categories. Move the pointer outside a hover preview, tap outside, tap
+the selected tile, press Escape or use the close control to return to the row.
+Keyboard users can Tab to a tile and use Enter or Space to open it. Left and
+Right cycle through categories. Home and End jump to the first and last.
+
+The selected category moves to the front. The rest keep their original order.
+All three tiles share one CSS grid cell so the tallest description determines
+the height even when closed. In app/Skills.module.css the stack moves for
+520 ms, and the width expands for 580 ms starting 380 ms into the move.
+Reduced motion disables both transitions and the text animation.
+
+Technology marks in public/skills are local SVGs from
+[Simple Icons v13](https://github.com/simple-icons/simple-icons/tree/13.0.0/icons),
+plus a custom REST symbol. No icon service is needed at runtime.
 
 ## Profile details
 

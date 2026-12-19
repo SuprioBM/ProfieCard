@@ -3,6 +3,7 @@ import portrait from '../pp.jpeg';
 import ThemeToggle from './ThemeToggle';
 import ProfilePanel from './ProfilePanel';
 import Details from './Details';
+import Skills from './Skills';
 
 export default function ProfilePage() {
   return (
@@ -15,32 +16,7 @@ export default function ProfilePage() {
         <h1 id="name">Suprio Biswas Mugdha</h1>
         <p>Full-Stack Software Engineer</p>
       </header>
-      <section aria-labelledby="skills">
-        <h2 id="skills">Technical skills</h2>
-        <ul>
-          <li>
-            <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/>
-            </svg>
-            <div><h3>Frontend Development</h3><p>React.js, Next.js, Tailwind CSS</p></div>
-          </li>
-          <li>
-            <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="7" rx="2"/>
-              <rect x="3" y="14" width="18" height="7" rx="2"/>
-              <path d="M7 6.5h.1M7 17.5h.1"/>
-            </svg>
-            <div><h3>Backend Development</h3><p>Node.js, Express.js, REST APIs</p></div>
-          </li>
-          <li>
-            <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <ellipse cx="12" cy="5" rx="8" ry="3"/>
-              <path d="M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0"/>
-            </svg>
-            <div><h3>Database Management</h3><p>PostgreSQL, MongoDB, Supabase</p></div>
-          </li>
-        </ul>
-      </section>
+      <Skills />
     </ProfilePanel>
   );
 }

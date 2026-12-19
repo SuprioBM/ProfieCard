@@ -3,6 +3,7 @@ import { themeKey, systemQuery } from './theme';
 
 export const metadata = {
   title: 'Suprio Biswas Mugdha | Full-Stack Software Engineer',
+  icons: { icon: '/skills/rest.svg' },
 };
 
 // Run before paint to avoid a light flash on dark page loads.

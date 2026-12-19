@@ -1,0 +1,189 @@
+.skills {
+  position: relative;
+  container-type: inline-size;
+  margin-top: .75rem;
+}
+.heading {
+  height: 1.875rem;
+  display: flex;
+  align-items: center;
+}
+.heading h2 { flex: 1; margin: 0; text-align: center; }
+.heading h2::before,
+.heading h2::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.skills button {
+  position: static;
+  -webkit-tap-highlight-color: transparent;
+  padding: 0;
+  font-family: inherit;
+  color: var(--ink);
+  background: none;
+  border: none;
+  border-radius: 0;
+}
+.skills button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Every tile contributes to one grid row even while clipped. The tallest
+   description reserves the same space in all states, including before hover. */
+.deck {
+  position: relative;
+  --gap: clamp(6px, 5cqw, 20px);
+  --side: min(5rem, 26cqw);
+  --start: calc((100cqw - 3 * var(--side) - 2 * var(--gap)) / 2);
+  --edge: 5px;
+  --stack: calc(2 * var(--edge));
+  --radius: .95rem;
+  --ease: cubic-bezier(.4, 0, .2, 1);
+  --move: 520ms var(--ease);
+  display: grid;
+  padding-top: 2rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  isolation: isolate;
+}
+.skills .tile {
+  grid-area: 1 / 1;
+  position: relative;
+  inset: auto;
+  width: var(--side);
+  height: auto;
+  justify-content: start;
+  text-align: left;
+  border-radius: var(--radius);
+  overflow: clip;
+  transform: translate(calc(var(--start) + var(--index) * (var(--side) + var(--gap))), -1.875rem);
+  /* Keep the previously selected face in front through the return trip. */
+  transition: width 420ms var(--ease), transform var(--move) 280ms, z-index 0s 800ms;
+}
+.face {
+  display: flex;
+  flex: none;
+  width: var(--side);
+  height: var(--side);
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: .55rem;
+  font-size: clamp(.625rem, 3.6cqw, .78125rem);
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition: background 360ms, color 360ms, border-radius 360ms 270ms;
+}
+.face svg { width: 29%; height: 29%; stroke-width: 1.55; }
+.deck[data-open="true"] .tile {
+  z-index: calc(3 - var(--rank));
+  transform: translateX(calc(var(--stack) - var(--rank) * var(--edge)));
+  /* Keep the clipping width stable when switching within an open stack. */
+  width: calc(100cqw - var(--stack));
+  transition: transform var(--move), width 580ms var(--ease) 380ms;
+}
+.deck[data-open="true"] .tile[aria-hidden="true"] {
+  pointer-events: none;
+}
+.tile[aria-hidden="true"] .face {
+  background: color-mix(in srgb, var(--muted) calc(48% - 16% * var(--rank)), var(--soft));
+  border-color: var(--card);
+}
+.tile[aria-expanded="true"] .face {
+  background: color-mix(in srgb, var(--line) 55%, var(--soft));
+  border-right-color: transparent;
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+.info {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  width: calc(100cqw - var(--stack) - var(--side));
+  min-height: calc(var(--side) + 1.25rem);
+  padding: .625rem clamp(.5rem, 3.4cqw, .875rem);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: .45rem var(--radius) var(--radius) .45rem;
+  opacity: 0;
+  transition: opacity 170ms ease-in 250ms;
+}
+/* During a switch only the new text is visible, on an opaque surface. */
+.deck[data-open="true"] .info { transition: none; }
+.tile[aria-expanded="true"] .info { opacity: 1; }
+.tile[aria-expanded="true"] .info > * { animation: reveal 410ms ease-out; }
+@keyframes reveal {
+  from { opacity: 0; transform: translateX(-.35rem); }
+  to { opacity: 1; transform: none; }
+}
+.info strong { font-size: clamp(.8125rem, 4.2cqw, .9375rem); line-height: 1.2; }
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .625rem;
+  margin-block: .5rem;
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.location {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2.5rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4cqw;
+  pointer-events: none;
+  color: var(--muted);
+  font-size: clamp(.625rem, 4cqw, .8125rem);
+  transition: opacity 240ms ease 520ms;
+}
+.deck[data-open="true"] .location {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+.tools span, .location span { display: flex; align-items: center; gap: .25rem; white-space: nowrap; }
+.location svg { width: 1.2em; height: 1.2em; }
+.tools i {
+  width: .9375rem;
+  height: .9375rem;
+  background: currentColor;
+  mask-size: contain;
+  mask-position: center;
+  mask-repeat: no-repeat;
+}
+.description { display: block; color: var(--muted); font-size: .78125rem; line-height: 1.35; }
+.switcher {
+  position: absolute;
+  top: 1.875rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+}
+.switcher button {
+  width: 2rem;
+  height: 1.75rem;
+  border-radius: .625rem;
+  transition: background 280ms ease;
+}
+.switcher svg { width: 1rem; height: 1rem; }
+.switcher button:hover { background: var(--soft); }
+.switcher button[aria-pressed="true"] { background: var(--soft); border: 1px solid var(--line); }
+@container (max-width: 18rem) {
+  .heading h2 { font-size: .625rem; letter-spacing: .09em; gap: .625rem; }
+  .switcher button { width: 1.8125rem; }
+  .tools { font-size: .6875rem; margin-block: .375rem; gap: .2rem .4rem; }
+  .description { font-size: .75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skills button, .skills .tile, .skills .info, .skills .face, .location { transition: none !important; }
+  .tile[aria-expanded="true"] .info > * { animation: none; }
+}
