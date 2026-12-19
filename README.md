@@ -31,7 +31,7 @@ Next.js 16.5.3 and React 19.3.1 use the App Router, JavaScript and JSX. CSS cust
 | `app/layout.jsx`, `app/theme.js`, `app/ThemeToggle.jsx` | Apply a theme before paint, track the system preference and remember explicit selections. |
 | `app/globals.css`, `app/ProfilePanel.jsx` | Card geometry, theme colors, arrow, slide direction, dismissal and focus. |
 | `app/Skills.jsx`, `app/Skills.module.css` | Category data, selection state, stack order, connected expansion and input handling. |
-| `app/PortfolioLink.jsx`, `app/portfolioReveal.js` | Keep a normal anchor, prepare assets, draw the reveal and clean up on page exit. |
+| `app/PortfolioLink.jsx`, `app/portfolioReveal.js` | Keep a normal anchor, prepare assets, draw the reveal and clear the overlay on cached Back navigation. |
 | `app/Utilities.jsx`, `app/Utilities.module.css` | Sharing, download requests, announcements and manual copy. |
 | `app/contact.vcf/route.js` | Generate a static vCard response at build time. The route owns the published phone and email. |
 | `tests/qa.py` | Optional Playwright browser regression suite, separate from application dependencies. |
@@ -69,7 +69,7 @@ python -m pip install playwright==1.63.0
 python tests/qa.py chrome
 ```
 
-For a focused run append `hover`, `layout`, `actions`, `navigation` or `fallback`. The default server is [127.0.0.1 on port 3000](http://127.0.0.1:3000/). Override `QA_URL` with a local origin ending in a slash. Navigation tests visit the real portfolio. Fault tests intercept requests in isolated browser contexts. The clipboard test uses a browser permission grant and writes the public portfolio URL.
+For a focused run append `hover`, `layout`, `actions`, `navigation`, `handoff` or `fallback`. The default server is [127.0.0.1 on port 3000](http://127.0.0.1:3000/). Override `QA_URL` with a local origin ending in a slash. Navigation tests visit the real portfolio. Fault tests intercept requests in isolated browser contexts. The clipboard test uses a browser permission grant and writes the public portfolio URL.
 
 ## Observed results
 
@@ -85,17 +85,20 @@ The production build completed. Tests ran in headless Google Chrome on Windows u
 | Sharing | Real clipboard write and read passed. Native success and cancellation used test doubles. Disabling both APIs exposed the manual URL and Escape restored focus. |
 | Faults | Invalid download bodies and forced 404s produced unavailable notices. The original contact link worked without object URLs. Reduced motion, no canvas, invalid reveal image, Escape and absent media queries reached an intercepted navigation target. |
 | Links | Checked rendered destinations. Separate HTTP requests returned 200 for the portfolio, GitHub, SAAJ and Educai after redirects. LinkedIn returned 999. Its URL matches the supplied résumé and portfolio source. |
+| Slow handoff | Local Chrome at 390×844 and 1280×900. With a 7.6-second delay, the overlay still covered the card at 6.9 seconds. Programmatic cancellation restored focus on mobile. Desktop completed the real navigation and returned with Back. |
 | Navigation | Real portfolio navigation, duplicate activation guard and browser Back cleanup passed at the three sizes below. |
 
 One recorded run measured intervals between animation callbacks in milliseconds. The values include scheduling delays and vary with machine load. They do not measure physical display refresh or the external website's first paint.
 
 | Viewport | Median | 95th percentile | Longest |
 | --- | ---: | ---: | ---: |
-| 390×844 | 16.6 | 16.9 | 72.1 |
-| 820×1180 | 16.8 | 33.5 | 83.4 |
-| 1440×900 | 16.6 | 17.0 | 66.5 |
+| 390×844 | 16.6 | 17.0 | 133.2 |
+| 820×1180 | 16.6 | 17.0 | 33.5 |
+| 1440×900 | 16.7 | 17.3 | 33.6 |
 
 ## Troubleshooting and maintenance
+
+- **Card flashed after the last hexagons.** A forced 7.3-second navigation delay on the deployed site exposed the card at 6.8 seconds. The previous cleanup timer expired before the new document was ready. The local fix keeps the completed canvas over an opaque background through navigation, waits one frame before leaving and clears the overlay when a cached page returns. After 6.5 seconds a Return to profile button lets visitors stop a stalled navigation. Run the `handoff` test to reproduce a slow response.
 
 - **Hover stayed open over empty space.** The grid reserves more room than the icon occupies. The fix checks visible bounds and the original square. Switching from keyboard to mouse also moves focus off hidden tiles.
 - **Theme or panel fails in a restricted environment.** Storage access is guarded. If media queries are unavailable, the page starts in light mode unless a saved choice exists and uses viewport width for the panel.

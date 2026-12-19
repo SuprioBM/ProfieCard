@@ -315,3 +315,12 @@ a:hover, button:hover { background: var(--soft); }
   border: 0;
 }
 .portfolio-reveal span { position: absolute; clip-path: inset(50%); }
+.portfolio-reveal .cancel-visit {
+  top: auto;
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  right: 50%;
+  transform: translateX(50%);
+  width: max-content;
+  padding-inline: 1.25rem;
+  border-radius: 1rem;
+}

@@ -43,9 +43,14 @@ export default function PortfolioLink() {
       transition.current?.();
       transition.current = null;
     }
-    window.addEventListener('pagehide', reset);
+    // Keep the outgoing frame intact until the browser replaces the document.
+    // A cached document needs cleanup when Back restores it.
+    function restore(event) {
+      if (event.persisted) reset();
+    }
+    window.addEventListener('pageshow', restore);
     return () => {
-      window.removeEventListener('pagehide', reset);
+      window.removeEventListener('pageshow', restore);
       reset();
     };
   }, []);

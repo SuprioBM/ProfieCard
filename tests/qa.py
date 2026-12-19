@@ -3,6 +3,7 @@
 import itertools
 import os
 import sys
+import time
 import traceback
 from pathlib import Path
 
@@ -370,7 +371,53 @@ def navigation(t, touch, reduced):
     expect(t.locator(".primary")).not_to_have_attribute("aria-busy", "true")
 
 
+def handoff(t, touch, reduced):
+    """Hold the destination beyond the old 6.5 second cleanup timer."""
+    samples = []
+    t.on(
+        "console",
+        lambda m: samples.append(m.text) if m.text.startswith("handoff:") else None,
+    )
+
+    def delay(route):
+        if route.request.is_navigation_request():
+            time.sleep(7.6)
+        route.continue_()
+
+    t.route(SITE, delay)
+    # Inspect inside the outgoing document while Playwright awaits navigation.
+    t.evaluate(
+        """cancel => {
+      addEventListener('beforeunload', () => setTimeout(() => {
+        const layer = document.querySelector('.portfolio-reveal');
+        const canvas = layer?.querySelector('canvas');
+        const covered = canvas && getComputedStyle(layer).backgroundColor === 'rgb(12, 14, 20)' &&
+          document.elementFromPoint(100,100) === layer &&
+          canvas.getContext('2d').getImageData(0,0,1,1).data[3] === 255;
+        console.log('handoff:' + covered);
+        if (cancel) document.querySelector('.cancel-visit')?.click();
+      },6900),{once:true});
+    }""",
+        touch,
+    )
+    if touch:
+        t.locator(".primary").tap()
+        t.wait_for_timeout(13500)
+        expect(t.locator(".primary")).to_be_focused()
+        expect(t.locator(".portfolio-reveal")).to_have_count(0)
+    else:
+        t.locator(".primary").click()
+        t.wait_for_url(SITE, wait_until="commit", timeout=19000)
+        t.go_back(wait_until="domcontentloaded")
+        expect(t.locator(".portfolio-reveal")).to_have_count(0)
+
+    assert samples == ["handoff:true"], samples
+
+
 def main(browser, group):
+    if group in ("all", "handoff"):
+        run(browser, "handoff", handoff, 390, 844, True)
+        run(browser, "handoff", handoff)
     if group in ("all", "navigation"):
         for w, h in [(390, 844), (820, 1180), (1440, 900)]:
             run(browser, "navigation", navigation, w, h, w < 1024)

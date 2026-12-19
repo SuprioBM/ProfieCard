@@ -270,8 +270,31 @@ export function startReveal(link, page, unlock) {
     leaving = true;
     cancelAnimationFrame(animation);
     clearTimeout(guard);
-    guard = setTimeout(cleanup, 6500);
-    window.location.assign(link.href);
+    // A pending navigation can outlast any timer. Keep an opaque frame even
+    // if the browser drops the canvas backing store during the handoff.
+    layer.style.backgroundColor = '#0c0e14';
+    if (grid?.photo) {
+      ctx.resetTransform();
+      ctx.drawImage(grid.photo, 0, 0);
+    } else {
+      canvas.remove();
+    }
+    guard = setTimeout(() => {
+      const cancel = document.createElement('button');
+      cancel.className = 'cancel-visit';
+      cancel.textContent = 'Return to profile';
+      cancel.onclick = () => {
+        window.stop();
+        cleanup();
+        link.focus({ preventScroll: true });
+      };
+      layer.append(cancel);
+    }, 6500);
+    try {
+      window.location.assign(link.href);
+    } catch {
+      cleanup();
+    }
   }
 
   function skip(event) {
@@ -296,7 +319,8 @@ export function startReveal(link, page, unlock) {
     }
     const progress = paint(ctx, grid, hexagon, elapsed, time);
     if (progress >= 1) {
-      direct();
+      // Let the completed image paint before starting a cached navigation.
+      animation = requestAnimationFrame(direct);
     } else {
       animation = requestAnimationFrame(tick);
     }
