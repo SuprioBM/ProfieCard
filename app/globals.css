@@ -294,7 +294,7 @@ a:hover, button:hover { background: var(--soft); }
   .profile, .profile article, .details, .reveal .icon { transition: none; }
 }
 
-/* The live destination is warmed outside the transformed profile card. */
+/* Keep the photo and hexagons outside the transformed profile card. */
 .portfolio-reveal {
   position: fixed;
   inset: 0;
@@ -306,16 +306,12 @@ a:hover, button:hover { background: var(--soft); }
   cursor: progress;
   touch-action: none;
 }
-.portfolio-reveal iframe, .portfolio-reveal canvas {
+.portfolio-reveal canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
   border: 0;
-}
-.portfolio-reveal iframe {
-  background: #0c0e14;
-  clip-path: inset(50%);
 }
 .portfolio-reveal span { position: absolute; clip-path: inset(50%); }

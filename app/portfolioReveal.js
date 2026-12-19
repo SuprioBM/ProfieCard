@@ -1,5 +1,5 @@
 const sweepMs = 3300;
-const soloMs = 620;
+const soloMs = 460;
 const tau = Math.PI * 2;
 const clamp = n => Math.min(1, Math.max(0, n));
 const smooth = n => clamp(n) ** 2 * (3 - 2 * clamp(n));
@@ -20,143 +20,213 @@ function blackHexagon() {
   return sprite;
 }
 
-// A spatially varying arrival time lets neighboring groups advance together.
-// The offsets taper at the button, so the first cell is always its center.
-function arrival(x, y, unit) {
-  const u = x / unit;
-  const v = y / unit;
-  const distance = Math.hypot(u, v);
-  const warp = 8 * Math.sin(u / 8 + v / 16)
-    + 6 * Math.sin(v / 6 - u / 10)
-    + 3 * Math.cos(u / 3 + v / 4)
-    + 1.8 * Math.sin(u * .9 - v * .5);
-  const diagonal = Math.abs(u * .8 + v * .6) + Math.abs(v * .8 - u * .6);
-  return Math.max(distance * .42, diagonal * .78 + warp * smooth(distance / 23));
+// Interpolate random values across the grid so neighbors tend to open
+// together. There is no shared perimeter or direction of travel.
+function noise(x, y, seed) {
+  const i = Math.floor(x);
+  const j = Math.floor(y);
+  const u = smooth(x - i);
+  const v = smooth(y - j);
+  function sample(a, b) {
+    const n = Math.sin(a * 127.1 + b * 311.7 + seed) * 43758.5453;
+    return n - Math.floor(n);
+  }
+  const top = sample(i, j) * (1 - u) + sample(i + 1, j) * u;
+  const bottom = sample(i, j + 1) * (1 - u) + sample(i + 1, j + 1) * u;
+  return top * (1 - v) + bottom * v;
 }
 
-function lattice(canvas, link, width, height) {
-  // CSS clipping and the canvas use the same viewport coordinates.
+const growMs = 185;
+const fadeMs = 160;
+
+function lattice(canvas, link, width, height, seed) {
   const rect = link.getBoundingClientRect();
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
-  const scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3200000 / (width * height)));
+  const scale = Math.min(devicePixelRatio || 1, 1.25, Math.sqrt(1300000 / (width * height)));
   canvas.width = Math.round(width * scale);
   canvas.height = Math.round(height * scale);
-  const columns = [];
-  let limit = 0;
-  const unit = Math.max(7, Math.hypot(width, height) / 140);
+  const cells = [];
+  const mask = document.createElement('canvas');
+  mask.width = canvas.width;
+  mask.height = canvas.height;
+  const ink = mask.getContext('2d');
+  ink.setTransform(scale, 0, 0, scale, cx * scale, cy * scale);
+  const unit = Math.max(8, Math.hypot(width, height) / 120);
   const dx = unit * 1.5;
   const dy = unit * Math.sqrt(3);
-  const left = Math.ceil(cx / dx) + 1;
-  const top = Math.ceil(cy / dy) + 1;
-  for (let i = -left; i <= (width - cx) / dx + 1; i++) {
-    const column = [];
-    for (let j = -top; j <= (height - cy) / dy + 1; j++) {
+  for (let i = -Math.ceil(cx / dx); i <= (width - cx) / dx + 1; i++) {
+    for (let j = -Math.ceil(cy / dy) - 1; j <= (height - cy) / dy + 1; j++) {
       const x = i * dx;
       const y = (j + (i & 1) / 2) * dy;
-      const at = arrival(x, y, unit);
-      limit = Math.max(limit, at);
-      column.push({ x, y, at });
+      const distance = Math.hypot(x, y) / unit;
+      if (!distance) continue;
+      const patch = noise(x / (unit * 13), y / (unit * 13), seed);
+      const detail = noise(x / (unit * 5), y / (unit * 5), seed + 17);
+      const jitter = noise(i, j, seed + 39);
+      // Give the button a short head start. Distant clusters open independently.
+      const rank = .62 * patch + .29 * detail + .09 * jitter
+        - .95 * Math.exp(-distance / 4);
+      cells.push({ x, y, rank });
     }
-    columns.push(column);
   }
-  return { width, height, cx, cy, scale, columns, dx, dy, unit, limit: limit + 6 };
+  cells.sort((a, b) => a.rank - b.rank);
+  cells.forEach((cell, i) => {
+    cell.at = Math.sqrt(i / (cells.length - 1)) * (sweepMs - growMs - fadeMs);
+  });
+  return { width, height, cx, cy, scale, cells, unit, mask, ink, stamped: 0, first: 0 };
 }
 
-// Combine consecutive revealed cells into a single vertical strip per run.
-// One CSS path reveals the actual live page, even in disconnected clusters.
-function paint(ctx, grid, hexagon, front, elapsed) {
-  const { width, height, cx, cy, unit, columns, scale, dx, dy } = grid;
+// Bake the portfolio hero crop and shading once per viewport size.
+function backdrop(photo, logo, canvas, grid) {
+  const buffer = document.createElement('canvas');
+  const w = buffer.width = canvas.width;
+  const h = buffer.height = canvas.height;
+  const ctx = buffer.getContext('2d');
+  const mobile = grid.width < 1024;
+  const width = mobile ? w : Math.min(.72 * w, 900 * grid.scale);
+  const left = w - width;
+  const ratio = Math.max(width / photo.naturalWidth, h / photo.naturalHeight);
+  const iw = photo.naturalWidth * ratio;
+  const ih = photo.naturalHeight * ratio;
+  if (mobile) {
+    ctx.fillStyle = '#0c0e14';
+    ctx.fillRect(0, 0, w, h);
+  }
+  ctx.save();
+  ctx.translate(left, 0);
+  ctx.beginPath();
+  ctx.rect(0, 0, width, h);
+  ctx.clip();
+  ctx.globalAlpha = mobile ? .7 : 1;
+  ctx.drawImage(photo, (width - iw) / 2, mobile ? (h - ih) / 2 : 0, iw, ih);
+  ctx.globalAlpha = 1;
+  ctx.scale(width, h);
+  const shade = ctx.createRadialGradient(.5, .5, 0, .5, .5, Math.SQRT1_2);
+  shade.addColorStop(mobile ? .24 : .4, 'rgba(12,14,20,0)');
+  if (mobile) shade.addColorStop(.55, 'rgba(12,14,20,.45)');
+  shade.addColorStop(1, 'rgba(12,14,20,.95)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, 1, 1);
+  const fade = mobile ? ctx.createLinearGradient(0, 1, 0, .55)
+    : ctx.createLinearGradient(0, 0, .3, 0);
+  fade.addColorStop(0, '#0c0e14');
+  fade.addColorStop(1, 'rgba(12,14,20,0)');
+  if (!mobile) ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, 1, 1);
+  ctx.restore();
+  if (!mobile && logo) {
+    // Match the portfolio watermark and feather the square JPEG into the hero.
+    const size = Math.max(.68 * w, 700 * grid.scale);
+    const x = -.18 * w;
+    const y = (h - size) / 2;
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.globalAlpha = .3;
+    ctx.filter = 'grayscale(1) blur(1px)';
+    ctx.drawImage(logo, x, y, size, size);
+    ctx.restore();
+    const horizontal = ctx.createLinearGradient(x + .79 * size, 0, x + size, 0);
+    horizontal.addColorStop(0, 'rgba(12,14,20,0)');
+    horizontal.addColorStop(1, '#0c0e14');
+    ctx.fillStyle = horizontal;
+    ctx.fillRect(0, 0, left, h);
+    const vertical = ctx.createLinearGradient(0, y, 0, y + size);
+    vertical.addColorStop(0, '#0c0e14');
+    vertical.addColorStop(.2, 'rgba(12,14,20,0)');
+    vertical.addColorStop(.8, 'rgba(12,14,20,0)');
+    vertical.addColorStop(1, '#0c0e14');
+    ctx.fillStyle = vertical;
+    ctx.fillRect(0, 0, left, h);
+  }
+  ctx.globalCompositeOperation = 'destination-over';
+  ctx.fillStyle = '#0c0e14';
+  ctx.fillRect(0, 0, w, h);
+  return buffer;
+}
+
+function paint(ctx, grid, hexagon, elapsed, time) {
+  const { width, height, cx, cy, unit, cells, scale } = grid;
   ctx.setTransform(scale, 0, 0, scale, cx * scale, cy * scale);
   ctx.clearRect(-cx - 1, -cy - 1, width + 2, height + 2);
-  // Reveal the nearest six neighbors first, then the larger clusters.
-  const reach = elapsed / 78;
-  let path = '';
-  for (const column of columns) {
-    let first = -1;
-    for (let j = 0; j < column.length; j++) {
-      const { x, y, at } = column[j];
-      if (at <= front) {
-        if (first < 0) first = j;
-        if (j === column.length - 1 || column[j + 1].at > front) {
-          const left = Math.floor(cx + x - dx / 2);
-          const top = Math.floor(cy + column[first].y - dy / 2);
-          const right = Math.ceil(cx + x + dx / 2);
-          const bottom = Math.ceil(cy + y + dy / 2);
-          path += 'M' + left + ' ' + top + 'H' + right + 'V' + bottom + 'H' + left + 'Z';
-          first = -1;
-        }
-      }
-      const delta = Math.abs(at - front);
-      if (delta >= 6 || !at) continue;
-      const strength = smooth((reach - Math.hypot(x, y) / unit + 1.74) / 3);
-      const size = unit * 2.08 * strength * smooth((6 - delta) / 4);
-      if (size >= 1) ctx.drawImage(hexagon, x - size / 2, y - size / 2, size, size);
-    }
+  const sweep = Math.max(0, elapsed - soloMs);
+  const progress = clamp(sweep / sweepMs);
+  const opening = 14 * smooth(elapsed / soloMs);
+  if (sweep < fadeMs) {
+    const size = 31 * smooth(time / 240);
+    ctx.drawImage(hexagon, -size / 2, -size / 2, size, size);
   }
-  return path;
-}
+  if (!grid.photo) return 0;
+  if (progress === 1) {
+    ctx.resetTransform();
+    ctx.drawImage(grid.photo, 0, 0);
+    return 1;
+  }
 
-// Cut the same small opening in both the live page mask and the canvas.
-// Keep it clear while the surrounding black cells gather around it.
-function firstHexagon(ctx, grid, elapsed) {
-  const { cx, cy, scale } = grid;
-  const radius = 14 * smooth(elapsed / 360);
-  ctx.setTransform(scale, 0, 0, scale, cx * scale, cy * scale);
-  ctx.beginPath();
-  let path = '';
-  for (let i = 0; i < 6; i++) {
-    const x = radius * Math.cos(i * tau / 6);
-    const y = radius * Math.sin(i * tau / 6);
-    ctx.lineTo(x, y);
-    path += (i ? 'L' : 'M') + (cx + x) + ' ' + (cy + y);
+  // Stamp each finished tile once. A slight overlap prevents hairline seams.
+  const size = unit * 2.15 + 1 / scale;
+  if (!grid.stamped) {
+    grid.ink.clearRect(-20, -20, 40, 40);
+    const radius = Math.max(opening, size / 2 * smooth(sweep / growMs));
+    grid.ink.drawImage(hexagon, -radius, -radius, radius * 2, radius * 2);
   }
-  ctx.closePath();
-  ctx.globalCompositeOperation = 'destination-out';
-  ctx.fill();
-  ctx.globalCompositeOperation = 'source-over';
-  const outline = 1 - smooth((elapsed - soloMs) / 260);
-  if (outline > 0) {
-    ctx.strokeStyle = 'rgba(210, 210, 210, ' + (.75 * outline) + ')';
-    ctx.lineWidth = 1;
-    ctx.stroke();
+  while (grid.stamped < cells.length && cells[grid.stamped].at + growMs <= sweep) {
+    const cell = cells[grid.stamped++];
+    grid.ink.drawImage(hexagon, cell.x - size / 2, cell.y - size / 2, size, size);
   }
-  return path + 'Z';
+  ctx.save();
+  ctx.resetTransform();
+  ctx.drawImage(grid.mask, 0, 0);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.drawImage(grid.photo, 0, 0);
+  ctx.restore();
+
+  // Only moving tiles need individual draw calls.
+  while (grid.first < cells.length && cells[grid.first].at + growMs + fadeMs <= sweep) grid.first++;
+  for (let i = grid.first; i < cells.length; i++) {
+    const cell = cells[i];
+    const age = sweep - cell.at;
+    if (age <= 0) break;
+    const side = size * smooth(age / growMs);
+    ctx.globalAlpha = 1 - smooth((age - growMs) / fadeMs);
+    ctx.drawImage(hexagon, cell.x - side / 2, cell.y - side / 2, side, side);
+  }
+  ctx.globalAlpha = 1;
+  return progress;
 }
 
 export function preloadPortfolio(url) {
   const layer = document.createElement('div');
   layer.className = 'portfolio-reveal';
-  const frame = document.createElement('iframe');
-  frame.title = 'Portfolio preview';
-  frame.tabIndex = -1;
-  frame.setAttribute('aria-hidden', 'true');
-  frame.inert = true;
-  const page = { layer, frame, loaded: 0, coordinated: false };
-  const origin = new URL(url).origin;
-  function ready(event) {
-    if (event.source === frame.contentWindow && event.origin === origin &&
-        event.data === 'avefold:ready') {
-      page.coordinated = true;
-      page.loaded = performance.now() - 500;
-    }
+  const photo = new Image();
+  photo.alt = '';
+  photo.src = '/portrait-mono.jpg';
+
+  // Warm the document without running a second page's scripts during the sweep.
+  const hint = document.createElement('link');
+  hint.rel = 'prefetch';
+  hint.as = 'document';
+  hint.href = url;
+  document.head.append(hint);
+  const page = { layer, photo, ready: false };
+  if (matchMedia('(min-width: 1024px)').matches) {
+    const logo = new Image();
+    logo.src = '/sbm-logo.jpg';
+    // Optional asset. Never hold up navigation if the watermark is unavailable.
+    logo.decode().then(() => { page.logo = logo; }, () => {});
   }
-  window.addEventListener('message', ready);
-  frame.onload = () => { if (!page.loaded) page.loaded = performance.now(); };
-  frame.src = url;
-  layer.append(frame);
-  document.body.append(layer);
+  photo.decode().then(() => { page.ready = true; }, () => { page.failed = true; });
   page.dispose = () => {
     clearTimeout(page.expiry);
-    window.removeEventListener('message', ready);
-    frame.onload = null;
+    hint.remove();
     layer.remove();
   };
   return page;
 }
 
 export function startReveal(link, page, unlock) {
-  const { layer, frame } = page;
+  const { layer, photo } = page;
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx || !window.requestAnimationFrame) {
@@ -166,8 +236,12 @@ export function startReveal(link, page, unlock) {
   const hexagon = blackHexagon();
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const start = performance.now();
+  const seed = Math.random() * 1000;
   let grid;
-  let revealStart;
+  let elapsed = 0;
+  let previous = 0;
+  let dirty = true;
+  const resize = () => { dirty = true; };
   let animation;
   let guard;
   let leaving = false;
@@ -177,11 +251,13 @@ export function startReveal(link, page, unlock) {
   layer.setAttribute('role', 'status');
   layer.classList.add('running');
   layer.append(canvas, message);
+  document.body.append(layer);
   link.setAttribute('aria-busy', 'true');
 
   function cleanup() {
     cancelAnimationFrame(animation);
     clearTimeout(guard);
+    window.removeEventListener('resize', resize);
     document.removeEventListener('keydown', skip);
     motion.removeEventListener('change', direct);
     page.dispose();
@@ -189,48 +265,38 @@ export function startReveal(link, page, unlock) {
     unlock();
   }
 
-  function navigate(coordinated) {
+  function direct() {
     if (leaving) return;
     leaving = true;
     cancelAnimationFrame(animation);
     clearTimeout(guard);
     guard = setTimeout(cleanup, 6500);
-    window.location.assign(link.href + (coordinated ? '#avefold' : ''));
+    window.location.assign(link.href);
   }
 
-  function direct() { navigate(false); }
   function skip(event) {
     if (event.key === 'Escape') direct();
   }
 
   function render(now) {
-    if (!grid || grid.width !== layer.clientWidth || grid.height !== layer.clientHeight) {
-      grid = lattice(canvas, link, layer.clientWidth, layer.clientHeight);
+    if (dirty) {
+      grid = lattice(canvas, link, layer.clientWidth, layer.clientHeight, seed);
+      dirty = false;
     }
     const time = now - start;
-    if (!revealStart && time > 4500) return direct();
-    if (!revealStart && time >= 200 && page.loaded && now - page.loaded >= 500) {
-      revealStart = now;
+    if (page.failed || (!page.ready && time > 1200)) return direct();
+    if (page.ready) {
+      if (!grid.photo || (page.logo && !grid.logo && elapsed < soloMs)) {
+        grid.logo = page.logo;
+        grid.photo = backdrop(photo, grid.logo, canvas, grid);
+      }
+      // Limit jumps after a dropped frame while keeping timing refresh-rate independent.
+      elapsed += previous ? Math.min(40, now - previous) : 1;
+      previous = now;
     }
-    const elapsed = revealStart ? now - revealStart : 0;
-    const sweep = Math.max(0, elapsed - soloMs);
-    const progress = sweep / sweepMs;
-    let path = '';
-    if (!sweep) {
-      const { cx, cy, scale, width, height } = grid;
-      ctx.setTransform(scale, 0, 0, scale, cx * scale, cy * scale);
-      ctx.clearRect(-cx - 1, -cy - 1, width + 2, height + 2);
-      const size = 30 * smooth(time / 240);
-      ctx.drawImage(hexagon, -size / 2, -size / 2, size, size);
-    } else {
-      path = paint(ctx, grid, hexagon, grid.limit * smooth(progress), sweep);
-    }
-    if (elapsed > 0) path += firstHexagon(ctx, grid, elapsed);
-    if (path) frame.style.clipPath = "path('" + path + "')";
+    const progress = paint(ctx, grid, hexagon, elapsed, time);
     if (progress >= 1) {
-      frame.style.clipPath = 'none';
-      canvas.remove();
-      navigate(page.coordinated);
+      direct();
     } else {
       animation = requestAnimationFrame(tick);
     }
@@ -240,6 +306,7 @@ export function startReveal(link, page, unlock) {
     try { render(now); } catch { direct(); }
   }
 
+  window.addEventListener('resize', resize);
   motion.addEventListener('change', direct);
   document.addEventListener('keydown', skip);
   animation = requestAnimationFrame(tick);

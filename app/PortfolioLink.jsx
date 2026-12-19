@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 import { preloadPortfolio, startReveal } from './portfolioReveal';
 
 function canReveal() {
-  return window.matchMedia && window.CSS?.supports('clip-path', 'path("M0 0H1V1Z")') &&
+  return window.matchMedia && window.HTMLImageElement?.prototype.decode &&
     !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData;
 }
 

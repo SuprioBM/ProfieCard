@@ -51,34 +51,33 @@ missing file produces feedback instead of downloading an error document.
 
 ## Portfolio navigation
 
-The Visit Portfolio anchor in app/PortfolioLink.jsx points directly to
-https://supriobiswas.me/. On hover, focus, or idle time on a touch device,
-it loads that site into a clipped, noninteractive iframe. An unused preview
-expires after 20 seconds. This requests real site resources and can register
-an extra visit with analytics. Data saving (when reported by the browser)
-and reduced motion skip the preview and animation.
+The Visit Portfolio anchor in app/PortfolioLink.jsx links directly to
+https://supriobiswas.me/. Hover, keyboard focus or touch-device idle time
+warms the photo and requests document prefetch. Browsers can ignore this
+hint. Unused previews expire after 20 seconds. The destination runs only once,
+on top-level navigation, so its intro and scripts do not compete with the reveal.
 
-app/portfolioReveal.js starts the black hexagons at the center of Visit
-Portfolio. One small hexagon reveals the live site for 620 ms before the
-neighboring cells spread in uneven clusters over 3.3 seconds.
-One cached sprite and a 3.2 megapixel canvas budget
-limit drawing work. Resize rebuilds the lattice. Escape skips to the destination.
-The link also works without JavaScript or canvas. A stalled load goes straight
-to navigation after 4.5 seconds. An independent watchdog handles paused frames.
+app/portfolioReveal.js opens one hexagon at the button center over 460 ms.
+Clusters of black hexagons open independently over 3.3 seconds. Each visit
+uses a fresh random seed to vary the pattern. The canvas uses
+a cached sprite and a shaded copy of public/portrait-mono.jpg from the portfolio.
+At desktop widths (1024 CSS pixels and up), public/sbm-logo.jpg adds the
+portfolio's left watermark at 30% opacity. Slow logo loads are skipped to
+keep the reveal moving. Refresh these assets if the portfolio hero changes.
+Resize rebuilds the crop and sorted cell list using the same seed.
+Finished tiles accumulate in a cached mask. Only animated tiles need
+individual draw calls each frame.
+The drawing buffer is capped at 1.25 device pixel ratio and about 1.3 megapixels.
 
-The portfolio must allow framing. Its load event alone cannot prove that
-another origin rendered successfully. Check the actual preview in Chrome
-after changing hosting policies. The separate portfolio project's
-src/app/Arrival.tsx signals readiness. The card verifies the origin and frame
-before opting into #avefold on the final navigation. Arrival.module.css avoids
-replaying the initial hero fade, then the fragment is cleared. With the current
-live site the link navigates to the plain root URL. Browsers load the top-level
-document separately and may replay its entrance or pause for network access.
+Reduced motion, reported data saving, missing canvas or disabled JavaScript
+use the direct link. Escape skips the effect. A failed photo decode or more
+than 1.2 seconds waiting for it triggers navigation. A separate timeout handles
+paused frames. Page exit clears timers, listeners and the overlay.
 
-Test the real link, repeated activation, Back, reduced motion and Escape.
-For local coordination testing, point the link at the local portfolio build
-before preloading. Verify that the final document shows the hero immediately
-and clears the fragment. On pagehide, timers, the frame and canvas are removed.
+To check the transition, test tap, click, keyboard activation, repeated clicks,
+resize, Escape, reduced motion and browser Back. Confirm navigation to the
+root URL on phone, tablet and desktop. The destination controls its own first
+paint and intro. Network delays or a brief change in brightness can still occur.
 
 ## Interactive skills
 
